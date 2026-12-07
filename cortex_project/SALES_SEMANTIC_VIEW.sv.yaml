@@ -1,0 +1,184 @@
+name: SALES_SEMANTIC_VIEW
+description: Sales semantic view for business analytics
+tables:
+  - name: CUSTOMERS
+    base_table:
+      database: SQL_PRACTICE
+      schema: FI_STG
+      table: DIM_CUSTOMER
+    primary_key:
+      columns:
+        - CUSTOMER_ID
+    dimensions:
+      - name: CHANNEL
+        expr: CHANNEL
+        data_type: VARCHAR(16777216)
+        access_modifier: public_access
+      - name: COUNTRY
+        expr: COUNTRY
+        data_type: VARCHAR(16777216)
+        access_modifier: public_access
+      - name: CUSTOMER_NAME
+        expr: CUSTOMER_NAME
+        data_type: VARCHAR(16777216)
+        access_modifier: public_access
+      - name: CUSTOMER_STATUS
+        expr: CUSTOMER_STATUS
+        data_type: VARCHAR(16777216)
+        access_modifier: public_access
+      - name: CUSTOMER_TYPE
+        expr: CUSTOMER_TYPE
+        data_type: VARCHAR(16777216)
+        access_modifier: public_access
+      - name: REGION
+        expr: REGION
+        data_type: VARCHAR(16777216)
+        access_modifier: public_access
+  - name: DATES
+    base_table:
+      database: SQL_PRACTICE
+      schema: FI_STG
+      table: DIM_DATE
+    primary_key:
+      columns:
+        - DATE_KEY
+    dimensions:
+      - name: DAY_OF_MONTH
+        expr: DAY
+        data_type: "NUMBER(38,0)"
+        access_modifier: public_access
+      - name: DAY_OF_WEEK
+        expr: DAY_OF_WEEK
+        data_type: VARCHAR(16777216)
+        access_modifier: public_access
+      - name: FULL_DATE
+        expr: FULL_DATE
+        data_type: DATE
+        access_modifier: public_access
+      - name: MONTH_NAME
+        expr: MONTH_NAME
+        data_type: VARCHAR(16777216)
+        access_modifier: public_access
+      - name: MONTH_NUMBER
+        expr: MONTH
+        data_type: "NUMBER(38,0)"
+        access_modifier: public_access
+      - name: QUARTER
+        expr: QUARTER
+        data_type: "NUMBER(38,0)"
+        access_modifier: public_access
+      - name: YEAR
+        expr: YEAR
+        data_type: "NUMBER(38,0)"
+        access_modifier: public_access
+      - name: YEAR_MONTH
+        expr: YEAR_MONTH
+        data_type: VARCHAR(16777216)
+        access_modifier: public_access
+  - name: PRODUCTS
+    base_table:
+      database: SQL_PRACTICE
+      schema: FI_STG
+      table: DIM_PRODUCT
+    primary_key:
+      columns:
+        - PRODUCT_ID
+    dimensions:
+      - name: BRAND
+        expr: BRAND
+        data_type: VARCHAR(16777216)
+        access_modifier: public_access
+      - name: CATEGORY
+        expr: CATEGORY
+        data_type: VARCHAR(16777216)
+        access_modifier: public_access
+      - name: PRODUCT_NAME
+        expr: PRODUCT_NAME
+        data_type: VARCHAR(16777216)
+        access_modifier: public_access
+      - name: PRODUCT_STATUS
+        expr: PRODUCT_STATUS
+        data_type: VARCHAR(16777216)
+        access_modifier: public_access
+      - name: SUB_CATEGORY
+        expr: SUB_CATEGORY
+        data_type: VARCHAR(16777216)
+        access_modifier: public_access
+  - name: SALES
+    base_table:
+      database: SQL_PRACTICE
+      schema: FI_STG
+      table: FACT_SALES
+    primary_key:
+      columns:
+        - SALES_LINE_ID
+    dimensions:
+      - name: ORDER_ID
+        expr: ORDER_ID
+        data_type: "NUMBER(38,0)"
+        access_modifier: public_access
+      - name: PROMOTION_TYPE
+        expr: PROMOTION_TYPE
+        data_type: VARCHAR(16777216)
+        access_modifier: public_access
+    facts:
+      - name: DISCOUNT_PCT
+        expr: DISCOUNT_PCT
+        data_type: "NUMBER(38,2)"
+        access_modifier: public_access
+      - name: GROSS_SALES
+        expr: GROSS_SALES
+        data_type: "NUMBER(38,2)"
+        access_modifier: public_access
+      - name: NET_SALES
+        expr: NET_SALES
+        data_type: "NUMBER(38,2)"
+        access_modifier: public_access
+      - name: QUANTITY
+        expr: QUANTITY
+        data_type: "NUMBER(38,0)"
+        access_modifier: public_access
+      - name: UNIT_PRICE
+        expr: UNIT_PRICE
+        data_type: "NUMBER(38,2)"
+        access_modifier: public_access
+    metrics:
+      - name: AVERAGE_ORDER_VALUE
+        description: Average net sales value per unique order
+        expr: "SUM(NET_SALES) / NULLIF(COUNT(DISTINCT ORDER_ID), 0)"
+        access_modifier: public_access
+      - name: ORDER_COUNT
+        description: Total number of unique orders
+        expr: COUNT(DISTINCT ORDER_ID)
+        access_modifier: public_access
+      - name: TOTAL_GROSS_SALES
+        description: Total sales amount before discounts
+        expr: SUM(GROSS_SALES)
+        access_modifier: public_access
+      - name: TOTAL_NET_SALES
+        description: Total sales amount after discounts
+        expr: SUM(NET_SALES)
+        access_modifier: public_access
+      - name: TOTAL_QUANTITY_SOLD
+        description: Total quantity of units sold
+        expr: SUM(QUANTITY)
+        access_modifier: public_access
+relationships:
+  - name: SALES_TO_CUSTOMER
+    left_table: SALES
+    right_table: CUSTOMERS
+    relationship_columns:
+      - left_column: CUSTOMER_ID
+        right_column: CUSTOMER_ID
+  - name: SALES_TO_DATE
+    left_table: SALES
+    right_table: DATES
+    relationship_columns:
+      - left_column: DATE_KEY
+        right_column: DATE_KEY
+  - name: SALES_TO_PRODUCT
+    left_table: SALES
+    right_table: PRODUCTS
+    relationship_columns:
+      - left_column: PRODUCT_ID
+        right_column: PRODUCT_ID

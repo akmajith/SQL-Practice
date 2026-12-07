@@ -1,0 +1,7 @@
+version: 1
+artifacts:
+  - path: SALES_SEMANTIC_VIEW.sv.yaml
+    type: semantic_view
+    targets:
+      default:
+        object: SQL_PRACTICE.FI_SEMANTIC.SALES_SEMANTIC_VIEW

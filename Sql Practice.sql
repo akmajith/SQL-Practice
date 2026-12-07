@@ -9,13 +9,13 @@ INSERT INTO Employees (employee_id, employee_name, department, salary)
 VALUES
     (1, 'Amit',  'IT', 90000),
     (2, 'Neha',  'IT', 80000),
-    (3, 'Raj',   'IT', 80000),
     (4, 'Priya', 'HR', 75000),
     (5, 'Karan', 'HR', 65000),
+    (3, 'Raj',   'IT', 80000),
     (6, 'Meera', 'HR', 60000);
-
 with cte_data as
 (
+
 select *,  
 row_number() over (partition by department order by salary desc) as rn,
 rank() over (partition by department order by salary desc) as rk,
@@ -589,4 +589,178 @@ from orders
 order by customer_id, order_id, order_date, sales;
 
 
-select * from orders;
+select distinct fs.product_id, p.product_name, p.category, avg(net_sales) over (partition by category) as avg_sales,
+sum(fs.net_sales) 
+from sql_practice.fi_stg.fact_sales fs
+inner join dim_product p on p.product_id = fs.product_id
+group by  fs.product_id, p.product_name, p.category
+order by category, product_id, sum(fs.net_sales);
+
+with cte_data as
+(
+select distinct fs.product_id, p.product_name, p.category, sum(net_sales) as total_sales -- over (partition by category) as avg_sales
+from sql_practice.fi_stg.fact_sales fs
+inner join dim_product p on p.product_id = fs.product_id
+group by  fs.product_id, p.product_name, p.category
+
+)
+select cd.*, avg(total_sales) over (partition by category) as avg_sales from cte_data cd;
+
+
+with monthly_sales as
+(
+select p.category, date_trunc('month', order_date) as order_month, 
+sum(net_sales) as total_sales
+FROM sql_practice.fi_stg.fact_sales fs
+    INNER JOIN sql_practice.fi_stg.dim_product p
+        ON fs.product_id = p.product_id
+    GROUP BY all
+)
+, previous_month as (
+select *, lag(total_sales) over (partition by category order by order_month) as prev_month_sales
+from monthly_sales 
+)
+select * from previous_month;
+
+
+
+SELECT
+    product_id,
+    COUNT(*) AS record_count
+FROM sql_practice.fi_stg.dim_test_product
+GROUP BY product_id
+HAVING COUNT(*) > 1;
+
+
+
+select distinct date_trunc(month, order_date) as order_month, fs.product_id, p.product_name, p.category, net_sales, sum(net_sales) over (partition by category order by order_month) as category_total_sales,
+from sql_practice.fi_stg.fact_sales fs
+inner join dim_product p on p.product_id = fs.product_id
+where category = 'Baking'
+order by order_month, category, product_id;
+
+WITH monthly_sales AS (
+    SELECT
+        DATE_TRUNC('MONTH', fs.order_date) AS order_month,
+        p.category,
+        SUM(fs.net_sales) AS monthly_sales
+    FROM sql_practice.fi_stg.fact_sales fs
+    INNER JOIN sql_practice.fi_stg.dim_product p
+        ON fs.product_id = p.product_id
+    WHERE p.category = 'Baking'
+    GROUP BY 1, 2
+)
+
+SELECT
+    order_month,
+    category,
+    monthly_sales,
+    SUM(monthly_sales) OVER (
+        PARTITION BY category
+        ORDER BY order_month
+        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+    ) AS running_total,
+     SUM(monthly_sales) OVER (
+        PARTITION BY category
+        ORDER BY order_month
+        RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+    ) AS running_total_2
+FROM monthly_sales
+ORDER BY order_month;
+
+
+WITH monthly_sales AS (
+    SELECT
+        DATE_TRUNC('MONTH', fs.order_date) AS order_month,
+        p.category,
+        SUM(fs.net_sales) AS monthly_sales
+    FROM sql_practice.fi_stg.fact_sales fs
+    INNER JOIN sql_practice.fi_stg.dim_product p
+        ON fs.product_id = p.product_id
+    GROUP BY 1, 2
+)
+
+SELECT
+    order_month,
+    category,
+    monthly_sales,
+    SUM(monthly_sales) OVER (
+        PARTITION BY category
+    ) AS category_total_sales
+FROM monthly_sales
+ORDER BY category, order_month;
+
+
+WITH monthly_sales AS (
+    SELECT
+        DATE_TRUNC('MONTH', fs.order_date) AS order_month,
+        p.category,
+        SUM(fs.net_sales) AS monthly_sales
+    FROM sql_practice.fi_stg.fact_sales fs
+    INNER JOIN sql_practice.fi_stg.dim_product p
+        ON fs.product_id = p.product_id
+    GROUP BY 1, 2
+)
+
+SELECT
+    order_month,
+    category,
+    monthly_sales,
+    AVG(monthly_sales) OVER (
+        PARTITION BY category
+        ORDER BY order_month
+        ROWS BETWEEN 2 PRECEDING AND CURRENT ROW
+    ) AS three_month_avg
+FROM monthly_sales
+ORDER BY category, order_month;
+
+
+WITH monthly_sales AS (
+    SELECT
+        DATE_TRUNC('MONTH', fs.order_date) AS order_month,
+        p.category,
+        SUM(fs.net_sales) AS monthly_sales
+    FROM sql_practice.fi_stg.fact_sales fs
+    INNER JOIN sql_practice.fi_stg.dim_product p
+        ON fs.product_id = p.product_id
+    GROUP BY 1, 2
+)
+
+SELECT
+    order_month,
+    category,
+    monthly_sales,
+    SUM(monthly_sales) OVER (
+        PARTITION BY category
+    ) AS category_total_sales,
+    ROUND(
+        monthly_sales * 100.0 /
+        NULLIF(SUM(monthly_sales) OVER (
+            PARTITION BY category
+        ), 0),
+        2
+    ) AS percentage_of_total
+FROM monthly_sales
+ORDER BY category, order_month;
+
+
+SELECT distinct product_id
+FROM sql_practice.fi_stg.fact_sales
+
+UNION ALL
+
+SELECT distinct product_id
+FROM sql_practice.fi_stg.dim_test_product;
+
+
+SELECT distinct fs.product_id, p.product_name, p.category, net_sales
+FROM fact_sales fs
+LEFT JOIN dim_product p
+    ON fs.product_id = p.product_id
+WHERE p.category = 'Baking';
+
+SELECT distinct fs.product_id, p.product_name, p.category, net_sales
+FROM fact_sales fs
+LEFT JOIN dim_product p
+    ON fs.product_id = p.product_id
+AND p.category = 'Baking';
